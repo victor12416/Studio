@@ -1,76 +1,49 @@
-name: "Studio TEST ONLY - Render Video Prototype"
+name: Studio TEST_ONLY gameplay render
 on:
+  push:
+    branches:
+      - production/STUDIO-VIDEO-PIPELINE-PROTOTYPE-001
+    paths:
+      - .github/workflows/studio-video-prototype.yml
+      - production/**
   workflow_dispatch:
-    inputs:
-      gameplay_path:
-        description: "Optional path in this repo to OWNED/LICENSED Minecraft gameplay MP4. Blank = clearly labelled placeholder (NOT Minecraft)."
-        required: false
-        default: ""
-        type: string
 
 permissions:
   contents: read
 
+concurrency:
+  group: studio-test-render-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   render:
-    name: Render private-to-workflow prototype artifact (no publication)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    name: Render and verify approved synthetic fixture
+    if: github.repository == 'victor12416/Studio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     env:
-      GAMEPLAY_PATH: ${{ inputs.gameplay_path }}
+      STUDIO_ASSET_DIR: ${{ runner.temp }}/studio-assets
+      STUDIO_OUTPUT_DIR: ${{ runner.temp }}/studio-render
     steps:
-      - name: Checkout approved fixture files
-        uses: actions/checkout@v4
-
-      - name: Install offline narration and render dependencies
+      - name: Checkout test revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install renderer dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
-
-      - name: Verify supplied gameplay path is within permitted assets folder
-        shell: bash
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core python3-venv
+          python3 -m venv "$RUNNER_TEMP/studio-venv"
+          "$RUNNER_TEMP/studio-venv/bin/python" -m pip install --only-binary=:all: piper-tts==1.8.0
+          echo "$RUNNER_TEMP/studio-venv/bin" >> "$GITHUB_PATH"
+      - name: Render and validate the output without uploading it
         run: |
-          set -euo pipefail
-          if [[ -n "$GAMEPLAY_PATH" ]]; then
-            case "$GAMEPLAY_PATH" in
-              production/assets/*.mp4) ;;
-              *) echo "::error::Gameplay must be production/assets/<filename>.mp4"; exit 1 ;;
-            esac
-            [[ -f "$GAMEPLAY_PATH" ]] || { echo "::error::Provided gameplay file does not exist"; exit 1; }
-          fi
-
-      - name: Produce vertical video and measured-audio report
-        shell: bash
-        run: |
-          set -euo pipefail
-          cmd=(python3 production/render_short.py --fixture production/fixtures/missing_medal.json --output output/missing_medal_TEST_ONLY.mp4)
-          if [[ -n "$GAMEPLAY_PATH" ]]; then cmd+=(--gameplay "$GAMEPLAY_PATH"); fi
-          "${cmd[@]}"
-
-      - name: Verify video dimensions, codecs and nonempty size
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s output/missing_medal_TEST_ONLY.mp4
-          test -s output/missing_medal_TEST_ONLY.json
-          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of json output/missing_medal_TEST_ONLY.mp4
-          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of json output/missing_medal_TEST_ONLY.mp4
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          d=json.loads(Path("output/missing_medal_TEST_ONLY.json").read_text())
-          assert d["test_only"] and d["caption_cues"]==32 and d["narration_words"]==133
-          assert d["frame_size"]==[1080,1920]
-          assert d["measured_synthesized_audio_seconds"]>0
-          print("Prototype validated. No uploads to YouTube/TikTok.")
-          PY
-
-      - name: Save MP4 plus quality report for human inspection
-        uses: actions/upload-artifact@v4
-        with:
-          name: studio-missing-medal-TEST_ONLY
-          path: |
-            output/missing_medal_TEST_ONLY.mp4
-            output/missing_medal_TEST_ONLY.json
-          retention-days: 7
-          if-no-files-found: error
+          bash production/smoke_render.sh > "$RUNNER_TEMP/studio-qc.log" 2>&1 || {
+            cat "$RUNNER_TEMP/studio-qc.log"
+            exit 1
+          }
+          cat "$RUNNER_TEMP/studio-qc.log"
+          grep '^PASS_TEST:' "$RUNNER_TEMP/studio-qc.log" >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove temporary media and inputs
+        if: always()
+        run: rm -rf -- "$STUDIO_OUTPUT_DIR" "$STUDIO_ASSET_DIR"
