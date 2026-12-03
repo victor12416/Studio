@@ -1,0 +1,3 @@
+# TEST_ONLY — VIDEO-QC-E2E-002
+
+Fresh synthetic strategy-to-private-draft rehearsal, One More Minute. Source script PR #18 at 57a91bd3628b78371ec98ce55ff6b67ebf94a02d with independent script decision 7386622665. Technical renderer verified 40.38 seconds and 30 timed caption cues. This is shorter than the 45–65 second creative brief; independent Reviewer must assess pace and actual audio/caption fidelity and cannot infer a creative pass from technical success. This public receipt contains no media, private links, credentials or viewer data. Do not publish or merge.
