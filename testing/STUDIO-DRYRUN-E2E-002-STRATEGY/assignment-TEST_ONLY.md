@@ -1,0 +1,8 @@
+# TEST_ONLY — Studio fresh end-to-end rehearsal
+
+task_id: STUDIO-DRYRUN-E2E-002-STRATEGY
+task_type: STRATEGIST
+
+Propose three distinct, original fictional storytelling concepts in different categories for a vertical Short with gameplay background, narrated story, and timed captions. Select a single strongest concept for a synthetic test that is structurally and narratively different from The Missing Medal. Use no real-world inspiration requiring rights, audience statistics, user data, or competitor claims. Distinguish creative hypothesis from evidence.
+
+For the selected concept specify the opening 0–3 seconds, story beats with one earned payoff, creative duration 45–65 seconds, one caption/readability approach, risks and mitigation, and an unexecuted experiment with one variable, a control, precisely defined primary indicator/denominator conditional on availability, observation window and outcome/inconclusive rules. Target material that a short plain-text caption renderer can safely handle. Submit one complete strategy report under this testing folder and open exactly one review PR with title starting STUDIO-DRYRUN-STRATEGY-REVIEW-E2E-002, clearly TEST_ONLY. The separate reviewer decides next-stage eligibility; Worker must not self-approve. On independent approval a separately routed script rehearsal may proceed. Real research, publication, paid services and private user data are out of scope. Do not merge or publish media.
