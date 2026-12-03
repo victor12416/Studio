@@ -1,0 +1,3 @@
+# TEST_ONLY — VIDEO-QC-REPLAY-001
+
+Synthetic script source: PR #12 at 723912d2c1dfea4eb24a533be3ec055017daf390, independent PASS_TEST comment 6974520566. The producer replay is keyed to that immutable source and reported a privately delivered 46.67-second cut. This public receipt contains no media, link to private Library content, credentials or viewer data. It is not a quality decision. Independently inspect the verified private artifact in the Producer route before any result. No merge, public posting or production authorization.
