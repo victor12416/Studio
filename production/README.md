@@ -26,3 +26,14 @@ keep output and downloaded inputs untracked. See the script for pinned downloads
   Routing newly approved scripts, secure delivery of future renders, automated
   video review, and publishing are separate milestones. No merge or publication
   is authorized by this test.
+
+## Private reviewed-script route
+
+For an independently approved synthetic submission, the private runner calls
+`bash production/smoke_render.sh <PR number> <full reviewed SHA> <review comment ID>`.
+The intake re-fetches the same-repository worker PR, two exact approved text
+files and review comment; verifies the owner identity, explicit PASS_TEST,
+stable review key and unchanged SHA; and checks numbered captions reconstruct
+the canon narration exactly. It never executes text from the script or comment.
+The legacy PR #12 receipt is the sole compatibility exception. Keep the output
+on the private runner; do not attach a video to GitHub or public Slack.

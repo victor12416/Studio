@@ -104,7 +104,7 @@ def main():
             f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Caption,,0,0,0,,{escaped_ass(cue)}\n"
             for start, end, cue in segments
         ) + (
-            r"Dialogue: 1,0:00:00.00,0:00:03.20,Caption,,0,0,0,,{\an8\pos(540,180)\fs60\c&H76E8FF&}THE MISSING MEDAL" + "\n"
+            r"Dialogue: 1,0:00:00.00,0:00:03.20,Caption,,0,0,0,,{\an8\pos(540,180)\fs60\c&H76E8FF&}" + re.sub(r"[^A-Z0-9 !?'’\-]", "", fixture["title"].upper())[:65] + "\n"
             + rf"Dialogue: 1,{ass_time(max(0,total-5))},{ass_time(total)},Caption,,0,0,0,,{{\an2\pos(540,1790)\fs32\bord4}}Gameplay: GameplaysForFree • CC BY 4.0" + "\n"
         ), encoding="utf-8")
         vf = f"fps={args.fps},scale={args.width}:{args.height}:force_original_aspect_ratio=increase,crop={args.width}:{args.height},setsar=1,subtitles={ass.as_posix()}"
