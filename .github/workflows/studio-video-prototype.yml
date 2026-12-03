@@ -1,0 +1,48 @@
+name: Studio TEST_ONLY gameplay render
+on:
+  push:
+    branches:
+      - production/STUDIO-VIDEO-PIPELINE-PROTOTYPE-001
+    paths:
+      - .github/workflows/studio-video-prototype.yml
+      - production/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-test-render-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render and verify approved synthetic fixture
+    if: github.repository == 'victor12416/Studio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout test revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install renderer dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core python3-venv
+          python3 -m venv "$RUNNER_TEMP/studio-venv"
+          "$RUNNER_TEMP/studio-venv/bin/python" -m pip install --only-binary=:all: piper-tts==1.8.0
+          echo "$RUNNER_TEMP/studio-venv/bin" >> "$GITHUB_PATH"
+      - name: Render and validate the output without uploading it
+        run: |
+          export STUDIO_ASSET_DIR="$RUNNER_TEMP/studio-assets"
+          export STUDIO_OUTPUT_DIR="$RUNNER_TEMP/studio-render"
+          bash production/smoke_render.sh > "$RUNNER_TEMP/studio-qc.log" 2>&1 || {
+            cat "$RUNNER_TEMP/studio-qc.log"
+            exit 1
+          }
+          cat "$RUNNER_TEMP/studio-qc.log"
+          grep '^PASS_TEST:' "$RUNNER_TEMP/studio-qc.log" >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove temporary media and inputs
+        if: always()
+        run: rm -rf -- "${RUNNER_TEMP:?}/studio-render" "${RUNNER_TEMP:?}/studio-assets"
