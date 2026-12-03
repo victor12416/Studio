@@ -87,6 +87,23 @@ def main():
             w.setnchannels(channels); w.setsampwidth(width); w.setframerate(sr)
             w.writeframes(bytes(pcm))
         total = len(pcm) / (sr * channels * width)
+        tempo = 1.0
+        if total < 45:
+            # Slow a short read without changing pitch or the approved words.
+            # Re-measure the WAV and scale caption cues to the same timeline.
+            tempo = total / 50.0
+            if not 0.75 <= tempo <= 1.0:
+                raise ValueError("Narration would require excessive slowdown; needs revision.")
+            paced = tmp / "voice-paced.wav"
+            run(["ffmpeg","-v","error","-y","-i",str(wavpath),"-af",f"atempo={tempo:.7f}",str(paced)])
+            with wave.open(str(paced),"rb") as w:
+                paced_total = w.getnframes() / w.getframerate()
+            scale = paced_total / total
+            segments = [(a*scale,b*scale,c) for a,b,c in segments]
+            total = paced_total
+            wavpath = paced
+        if not 45 <= total <= 65:
+            raise ValueError(f"Narration {total:.2f}s is outside the 45–65s test range.")
         ass = tmp / "captions.ass"
         style = (
             "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\n"
@@ -116,7 +133,7 @@ def main():
             "-crf", "25", "-maxrate", "2050k", "-bufsize", "4000k", "-threads", "4", "-pix_fmt", "yuv420p", "-r", str(args.fps),
             "-af", "loudnorm=I=-16:TP=-1.5:LRA=8,volume=-2.5dB", "-ar", "48000", "-c:a", "aac", "-b:a", "128k", "-t", str(total),
             "-movflags", "+faststart",
-            "-metadata", "title=The Missing Medal | Private Studio Demo",
+            "-metadata", f'title={fixture["title"]} | Private Studio Demo',
             "-metadata", "comment=Gameplay excerpt and vertical crop from GameplaysForFree, https://www.youtube.com/watch?v=XBIaqOm0RKQ (CC BY 4.0 https://creativecommons.org/licenses/by/4.0/). Combined with original narration and captions.", str(args.output)
         ]
         run(ffmpeg)
@@ -127,6 +144,7 @@ def main():
             "caption_cues": len(cues),
             "caption_timing": [{"start": round(a, 3), "end": round(b, 3)} for a,b,_ in segments], "narration_words": len(narration.split()),
             "measured_synthesized_audio_seconds": round(total, 3),
+            "audio_tempo_factor": round(tempo, 4),
             "gameplay_provided": bool(args.gameplay),
             "frame_size": [args.width, args.height],
             "output": str(args.output),
