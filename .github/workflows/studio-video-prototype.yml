@@ -21,9 +21,6 @@ jobs:
     if: github.repository == 'victor12416/Studio'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
-    env:
-      STUDIO_ASSET_DIR: ${{ runner.temp }}/studio-assets
-      STUDIO_OUTPUT_DIR: ${{ runner.temp }}/studio-render
     steps:
       - name: Checkout test revision
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -38,6 +35,8 @@ jobs:
           echo "$RUNNER_TEMP/studio-venv/bin" >> "$GITHUB_PATH"
       - name: Render and validate the output without uploading it
         run: |
+          export STUDIO_ASSET_DIR="$RUNNER_TEMP/studio-assets"
+          export STUDIO_OUTPUT_DIR="$RUNNER_TEMP/studio-render"
           bash production/smoke_render.sh > "$RUNNER_TEMP/studio-qc.log" 2>&1 || {
             cat "$RUNNER_TEMP/studio-qc.log"
             exit 1
@@ -46,4 +45,4 @@ jobs:
           grep '^PASS_TEST:' "$RUNNER_TEMP/studio-qc.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Remove temporary media and inputs
         if: always()
-        run: rm -rf -- "$STUDIO_OUTPUT_DIR" "$STUDIO_ASSET_DIR"
+        run: rm -rf -- "${RUNNER_TEMP:?}/studio-render" "${RUNNER_TEMP:?}/studio-assets"
