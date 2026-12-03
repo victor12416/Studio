@@ -1,0 +1,3 @@
+# TEST_ONLY — VIDEO-QC-REPLAY-002
+
+Retry the blocked audio evidence from https://github.com/victor12416/Studio/pull/15#issuecomment-7386395723. Synthetic script source remains PR #12 at 723912d2c1dfea4eb24a533be3ec055017daf390 with PASS_TEST comment 6974520566. Inspect the same private artifact through the existing independent Reviewer only. A privately staged offline recognizer is now available; this public receipt contains no media, private link, transcript, file identifier, credentials, or viewer data. It is not a QC result. Do not publish or merge.
